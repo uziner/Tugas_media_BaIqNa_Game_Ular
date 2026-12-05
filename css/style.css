@@ -1,0 +1,246 @@
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    input, textarea, select { user-select: text; -webkit-user-select: text; }
+    /* ---- Layar sentuh (interactive flat panel): banyak jari bisa menyentuh bersamaan ---- */
+    html, body {
+      touch-action: none;                 /* cegah zoom/geser halaman saat banyak jari menyentuh */
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    #battleHudContainer, #battleHudContainer * { touch-action: none; }
+    #battleHudContainer button { min-height: 40px; cursor: pointer; }
+    #canvas-container canvas { touch-action: none; }
+    #lobbyList, #lobbyList * { touch-action: pan-y; }
+    .tap-flash:active { transform: scale(0.94); filter: brightness(1.25); }
+
+    /* =====================================================================
+       TAMPILAN RESPONSIF HP: otomatis menyesuaikan POTRET maupun LANDSCAPE
+       ===================================================================== */
+    :root { --dock-h: 168px; --dock-w: 0px; }
+    html.is-student { --dock-h: clamp(214px, 31vh, 270px); }
+    html, body { height: 100%; }
+    body { height: 100vh !important; height: 100dvh !important; width: 100vw; }
+    #canvas-container {
+      left: env(safe-area-inset-left, 0px) !important;
+      bottom: var(--dock-h) !important;
+      right: var(--dock-w) !important;
+    }
+    #bottomDock {
+      height: var(--dock-h) !important;
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+      padding-left: calc(10px + env(safe-area-inset-left, 0px)) !important;
+      padding-right: calc(10px + env(safe-area-inset-right, 0px)) !important;
+    }
+    /* Banner & status koneksi selalu berada di tengah AREA ARENA (bukan tertutup panel kontrol) */
+    #waitBanner, #diceRollBanner {
+      left: calc((100vw - var(--dock-w)) / 2) !important;
+      max-width: calc(100vw - var(--dock-w) - 16px);
+    }
+    #connChip {
+      bottom: calc(var(--dock-h) + 10px) !important;
+      left: calc((100vw - var(--dock-w)) / 2) !important;
+      max-width: calc(100vw - var(--dock-w) - 16px);
+    }
+    #lobbyPanel { max-height: calc(100dvh - 24px); overflow-y: auto; }
+    html.is-student #btnReportVictory, html.is-student #btnLobbyReport, html.is-student #reportModal { display: none !important; }
+    #victoryModal { overflow-y: auto; }
+    #victoryModal > div { margin: auto; }
+    /* Soal kuis di HP siswa: huruf lebih besar, tombol jawaban mudah ditekan */
+    /* Teks soal & pilihan TIDAK dipotong: ukuran huruf mengecil otomatis (lihat fitQuizCard) sampai muat di kotak */
+    .quiz-q { font-size: var(--fs, 11px); line-height: 1.2; overflow: hidden; flex: 0 1 auto; min-height: 0; overflow-wrap: anywhere; word-break: break-word; }
+    .quiz-opt-text { font-size: var(--fs, 11px); line-height: 1.15; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+    html.is-student .quiz-q { --fs: 14px; line-height: 1.25; }
+    html.is-student .quiz-opt-text { --fs: 13px; line-height: 1.2; }
+    html.is-student #battleHudContainer [data-quiz] { min-height: 44px; }
+
+    /* ---- Tombol Layar Penuh (guru & siswa): mengambang di pojok kanan-bawah arena, tidak menutupi menu lain ---- */
+    #viewTools {
+      position: fixed; z-index: 35;
+      right: calc(10px + var(--dock-w, 0px) + env(safe-area-inset-right, 0px));
+      bottom: calc(10px + var(--dock-h, 168px));
+      display: flex; align-items: flex-end; gap: 8px;
+    }
+    #btnGfx, #btnFullscreen {
+      position: relative;
+      width: 40px; height: 40px; padding: 0; border-radius: 12px; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(15, 23, 42, .72); color: #fbbf24; border: 1.5px solid rgba(251, 191, 36, .55);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .35); opacity: .78;
+      touch-action: manipulation; transition: opacity .15s, transform .1s;
+    }
+    #btnGfx { display: flex; }
+    #btnFullscreen.fs-ok { display: flex; }
+    #btnGfx:hover, #btnFullscreen:hover, #btnGfx.on { opacity: 1; }
+    #btnGfx:active, #btnFullscreen:active { transform: scale(.92); }
+    #btnGfx svg { width: 20px; height: 20px; pointer-events: none; }
+    #gfxPanel {
+      display: none; position: absolute; right: 0; bottom: 48px; width: 224px;
+      max-height: calc(100dvh - var(--dock-h, 168px) - 70px); overflow-y: auto;
+      padding: 8px; border-radius: 14px; background: rgba(15, 23, 42, .95); color: #e2e8f0;
+      border: 1.5px solid rgba(251, 191, 36, .6); box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif; touch-action: pan-y;
+    }
+    #gfxPanel.open { display: block; }
+    #gfxPanel .gfx-h { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; color: #fbbf24; margin: 0 2px 6px; }
+    #gfxPanel .gfx-h span { font-size: 10px; font-weight: 700; color: #94a3b8; }
+    #gfxPanel .gfx-h span.slow { color: #fda4af; }
+    #gfxPanel .gfx-opt { display: block; width: 100%; text-align: left; margin: 0 0 4px; padding: 6px 9px; border-radius: 10px; cursor: pointer;
+      background: rgba(30, 41, 59, .9); color: #e2e8f0; border: 1.5px solid transparent; touch-action: manipulation; }
+    #gfxPanel .gfx-opt b { display: block; font-size: 12px; font-weight: 800; line-height: 1.2; }
+    #gfxPanel .gfx-opt small { display: block; font-size: 10px; font-weight: 600; color: #94a3b8; line-height: 1.2; }
+    #gfxPanel .gfx-opt.sel { border-color: #fbbf24; background: rgba(251, 191, 36, .16); }
+    #gfxPanel .gfx-opt.sel b { color: #fde68a; }
+    #gfxPanel .gfx-tip { margin: 4px 2px 0; font-size: 10px; font-weight: 600; color: #94a3b8; line-height: 1.3; }
+    #btnFullscreen svg { width: 20px; height: 20px; pointer-events: none; }
+    #btnFullscreen .ic-exit { display: none; }
+    #btnFullscreen.is-full .ic-enter { display: none; }
+    #btnFullscreen.is-full .ic-exit { display: block; }
+
+
+    /* ---- Sembunyikan lencana/drawer Netlify agar tidak menutupi pilihan jawaban (pojok kanan-bawah) ---- */
+    netlify-drawer, #netlify-drawer, [id^="netlify-drawer"], [class*="netlify-drawer"] { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+
+    /* Tanda identitas siswa */
+    .id-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 11px; line-height: 1; color: #fff; border: 2px solid rgba(255,255,255,.85); text-shadow: 0 1px 1px rgba(0,0,0,.45); flex-shrink: 0; }
+    .me-pill { display: inline-block; font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #fbbf24; color: #0f172a; letter-spacing: .3px; flex-shrink: 0; }
+    #btnFindMe { display: none; }
+    html.is-student #btnFindMe.ready { display: flex; }
+
+    /* ---- HP LANDSCAPE (siswa): arena di kiri, panel kontrol di kanan ---- */
+    @media (orientation: landscape) and (max-height: 540px) {
+      html.is-student { --dock-w: clamp(270px, 40vw, 380px); --dock-h: 0px; }
+      html.is-student #bottomDock {
+        top: 0 !important; left: auto !important; right: 0 !important; bottom: 0 !important;
+        width: var(--dock-w); height: auto !important;
+        padding: 8px calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) 6px !important;
+        background: linear-gradient(to left, rgba(2, 6, 23, 0.94), rgba(15, 23, 42, 0.82)) !important;
+      }
+      html.is-student #battleHudContainer { max-width: none !important; }
+      html.is-student #battleHudContainer .grid-cols-2.grid-rows-2 {
+        grid-template-columns: 1fr !important; grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+      }
+      #podiumStage { min-height: 110px !important; }
+    }
+    /* ---- Layar guru di HP potret: kartu battle bisa digeser ke samping ---- */
+    @media (max-width: 640px) and (orientation: portrait) {
+      html:not(.is-student) { --dock-h: 196px; }
+      html:not(.is-student) #battleHudContainer {
+        display: flex !important; overflow-x: auto; gap: 8px; max-width: none !important;
+        scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+      }
+      html:not(.is-student) #battleHudContainer, html:not(.is-student) #battleHudContainer * { touch-action: pan-x !important; }
+      html:not(.is-student) #battleHudContainer > div { flex: 0 0 82vw; scroll-snap-align: center; }
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(180deg, #bae6fd 0%, #e0e7ff 48%, #fce7f3 100%);
+      color: #1e293b;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      width: 100vw;
+    }
+    .font-game {
+      font-family: 'Fredoka', sans-serif;
+    }
+    /* Cute Floating Glassmorphism Panels */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.80);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.35);
+      color: #f8fafc;
+    }
+    .glass-modal {
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 3px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+      color: #f8fafc;
+    }
+
+    /* Active Player Card Glow & Float */
+    @keyframes pulseGoldGlow {
+      0%, 100% {
+        box-shadow: 0 0 22px rgba(251, 191, 36, 0.65), inset 0 0 14px rgba(251, 191, 36, 0.22);
+        border-color: #fbbf24;
+      }
+      50% {
+        box-shadow: 0 0 34px rgba(244, 114, 182, 0.85), inset 0 0 20px rgba(251, 191, 36, 0.32);
+        border-color: #fde047;
+      }
+    }
+    .active-card-glow {
+      animation: pulseGoldGlow 2s infinite ease-in-out;
+      transform: translateY(-4px);
+      background: rgba(23, 33, 58, 0.92) !important;
+    }
+
+    /* High-Clarity 2.5D Visual Dice inside HUD Card */
+    .dice-box {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(145deg, #ffffff, #f1f5f9);
+      border: 2.5px solid #94a3b8;
+      border-radius: 12px;
+      box-shadow: 0 4px 0 #64748b, 0 6px 12px rgba(0,0,0,0.35), inset 0 2px 3px #ffffff;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 4px;
+      gap: 2px;
+      transition: transform 0.15s ease;
+    }
+    .dice-box.rolling {
+      animation: diceShake 0.30s infinite ease-in-out;
+      border-color: #f59e0b;
+    }
+    .dice-pip {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background-color: #0f172a;
+      margin: auto;
+      opacity: 0;
+      transform: scale(0.4);
+      transition: all 0.12s ease;
+    }
+    .dice-pip.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .dice-pip.red-pip {
+      background-color: #ef4444;
+      width: 10px;
+      height: 10px;
+    }
+
+    @keyframes diceShake {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-16deg) scale(1.1); }
+      50% { transform: rotate(16deg) scale(1.06); }
+      75% { transform: rotate(-12deg) scale(1.1); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 8px; }
+    ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.6); border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.9); }
