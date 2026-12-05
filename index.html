@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <script>try { if (new URLSearchParams(location.search).get("mode") === "siswa") document.documentElement.classList.add("is-student"); } catch (e) {}</script>
+  <script src="js/hapus-netlify.js"></script>
+<title>Game Ular Tangga BaIqNa - Media Pembelajaran</title>
+  <!-- Tailwind CSS -->
+  <!-- Pemuat cadangan: bila satu CDN gagal/lambat, otomatis coba CDN lain (internet kurang stabil) -->
+  <script src="js/cdn-cadangan.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome & Google Fonts: dimuat tanpa memblokir tampilan (font cadangan dipakai dulu bila internet lambat) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css'">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="__lw(['https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'])"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="__lw(['https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'])"></script>
+  <!-- PeerJS: koneksi langsung HP siswa <-> layar guru (tanpa server sendiri) -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="__lw(['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'])"></script>
+  <!-- MQTT: JALUR CADANGAN bila koneksi langsung (WebRTC) HP siswa <-> guru gagal -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" onerror="__lw(['https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'])"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" onerror="__lw(['https://unpkg.com/canvas-confetti@1.6.0/dist/confetti.browser.min.js','https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.6.0/confetti.browser.min.js'])"></script>
+  <script src="js/cek-library.js"></script>
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="relative w-screen h-screen overflow-hidden select-none">
+<!-- ===================== HALAMAN PASSWORD (guru) ===================== -->
+<link rel="stylesheet" href="css/password.css">
+<div id="authGate" role="dialog" aria-modal="true" aria-label="Masukkan password">
+  <form class="ag-card" id="agCard" autocomplete="off" onsubmit="return false">
+    <div class="ag-emoji">🎲</div>
+    <h1>GAME SLIDE RACE</h1>
+    <p class="ag-sub">Masukkan password untuk melanjutkan</p>
+    <div class="ag-field">
+      <input id="agPw" type="password" placeholder="Password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Password">
+      <button type="button" class="ag-eye" id="agEye" aria-label="Tampilkan password" title="Tampilkan / sembunyikan"><i class="fa-solid fa-eye"></i></button>
+    </div>
+    <button type="submit" class="ag-btn" id="agGo">🔓 Masuk</button>
+    <p class="ag-err" id="agErr" aria-live="polite"></p>
+    <p class="ag-help">Belum punya password? Hubungi admin:</p>
+    <div class="ag-social">
+      <a class="ag-wa" href="https://wa.me/6282139067447?text=Halo%20Nayif%2C%20saya%20ingin%20menanyakan%20password%20aplikasi%20Ular%20Tangga%203D." target="_blank" rel="noopener noreferrer" aria-label="WhatsApp admin" title="WhatsApp admin"><i class="fa-brands fa-whatsapp"></i></a>
+      <a class="ag-ig" href="https://www.instagram.com/muzana01" target="_blank" rel="noopener noreferrer" aria-label="Instagram @muzana01" title="Instagram @muzana01"><i class="fa-brands fa-instagram"></i></a>
+      <a class="ag-tt" href="https://www.tiktok.com/@katak_zm?is_from_webapp=1&sender_device=pc" target="_blank" rel="noopener noreferrer" aria-label="TikTok @muzana01" title="TikTok @muzana01"><i class="fa-brands fa-tiktok"></i></a>
+    </div>
+  </form>
+  <div class="ag-foot">🔒 Lisensi <b>BaIqNa</b> &copy; 2026 &middot; Hak cipta dilindungi</div>
+</div>
+<script src="js/password.js"></script>
+<!-- ===================== AKHIR HALAMAN PASSWORD ===================== -->
+
+
+  <!-- =========================================================================
+       1.DEDICATED 3D ARENA CONTAINER (NEVER OBSCURED BY BOTTOM PLAYER BOXES)
+       ========================================================================= -->
+  <div id="canvas-container" class="fixed top-0 left-0 right-0 bottom-[168px] z-0"></div>
+
+  <div id="viewTools">
+    <div id="gfxPanel" role="dialog" aria-label="Pengaturan grafik">
+      <div class="gfx-h"><div>🎨 Grafik</div><span id="gfxFps"></span></div>
+      <button type="button" class="gfx-opt" data-q="auto"><b>Otomatis</b><small>Menyesuaikan kekuatan perangkat</small></button>
+      <button type="button" class="gfx-opt" data-q="hemat"><b>Hemat</b><small>Paling ringan, HP lama / sinyal lemah</small></button>
+      <button type="button" class="gfx-opt" data-q="sedang"><b>Sedang</b><small>Seimbang, bayangan sederhana</small></button>
+      <button type="button" class="gfx-opt" data-q="tinggi"><b>Tinggi</b><small>Tajam dan bayangan halus</small></button>
+      <button type="button" class="gfx-opt" data-q="terbaik"><b>Terbaik</b><small>Untuk laptop / proyektor yang kuat</small></button>
+      <p class="gfx-tip">Patah-patah? Pilih level lebih rendah. Pengaturan hanya berlaku di perangkat ini.</p>
+    </div>
+    <button id="btnGfx" type="button" title="Pengaturan grafik" aria-label="Pengaturan grafik">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+    </button>
+  <button id="btnFullscreen" type="button" title="Layar penuh" aria-label="Layar penuh">
+    <svg class="ic-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <svg class="ic-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+  </button>
+  </div>
+  <script src="js/layar-penuh.js"></script>
+
+
+  <!-- =========================================================================
+       2. FLOATING MENU TOGGLE & COMPACT RETRACTABLE DRAWER
+          (BISA DIBUKA & DITUTUP SEPENUHNYA - TIDAK MENGHALANGI ARENA)
+       ========================================================================= -->
+  <div id="topBarWrap" class="fixed top-3 left-3 right-3 z-40 pointer-events-none flex flex-col items-start gap-2">
+
+    <!-- Baris Trigger Atas: Tombol Buka/Tutup Menu & Info Singkat -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <!-- Tombol Utama Buka/Tutup Menu -->
+      <button id="btnToggleMainMenu" class="glass-panel px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-2 bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-amber-400/50 shadow-xl transition active:scale-95 cursor-pointer">
+        <i id="mainMenuIcon" class="fa-solid fa-bars-staggered text-sm"></i>
+        <span id="mainMenuText">Menu Guru</span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      </button>
+
+      <!-- Badge Kode Ruangan -->
+      <div id="roomCodeWrap" class="glass-panel px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
+        <span class="text-amber-400">🎲</span>
+        <span>KODE:</span>
+        <b id="roomCodeBadge" class="text-amber-300 font-mono">BaIqNa100</b>
+      </div>
+
+      <!-- Tombol Cepat Reset Kamera & Suara (Selalu Aksesibel) -->
+      <button id="btnResetCameraQuick" class="glass-panel w-8 h-8 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-slate-800 border border-slate-700 transition" title="Pusatkan Arena">
+        🎯
+      </button>
+      <button id="btnToggleAudioQuick" class="glass-panel w-8 h-8 rounded-xl flex items-center justify-center text-amber-400 hover:bg-slate-800 border border-slate-700 transition" title="Suara">
+        <i class="fa-solid fa-volume-high text-xs"></i>
+      </button>
+    </div>
+
+    <!-- Panel Menu yang Dapat Dibuka/Ditutup (Collapsible Drawer Menu) -->
+    <div id="collapsibleMenuDrawer" class="hidden pointer-events-auto glass-panel rounded-2xl p-3 border-2 border-amber-400/60 shadow-2xl flex flex-wrap items-center gap-2.5 max-w-full animate-pop bg-slate-950/95">
+      <!-- Mode Toggle -->
+      <div class="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
+        <button id="btnModeBattleTop" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 shadow transition cursor-pointer">
+          ⚔️ Battle 1 Layar
+        </button>
+        <button id="btnModeMultiTop" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition cursor-pointer">
+          📱 Siswa
+        </button>
+      </div>
+
+      <!-- Selector 1-4 Siswa -->
+      <div id="battleOnlyCount" class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
+        <span class="text-[10px] font-black text-amber-300 px-1">SISWA:</span>
+        <button data-count="1" class="btnTopCount w-6 h-6 rounded-lg text-xs font-black text-slate-300 hover:bg-slate-800 transition cursor-pointer">1</button>
+        <button data-count="2" class="btnTopCount w-6 h-6 rounded-lg text-xs font-black text-slate-300 hover:bg-slate-800 transition cursor-pointer">2</button>
+        <button data-count="3" class="btnTopCount w-6 h-6 rounded-lg text-xs font-black text-slate-300 hover:bg-slate-800 transition cursor-pointer">3</button>
+        <button data-count="4" class="btnTopCount w-6 h-6 rounded-lg text-xs font-black bg-amber-400 text-slate-950 shadow transition cursor-pointer">4</button>
+      </div>
+
+      <!-- Turn Order Toggle -->
+      <button id="btnTurnOrderTop" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition shrink-0 cursor-pointer">
+        🔄 Giliran: Aktif
+      </button>
+
+      <!-- Pengaturan akhir permainan (khusus guru; berlaku Battle 1 Layar & Siswa) -->
+      <div id="finishModeTop" class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 shrink-0">
+        <span class="text-[10px] font-black text-amber-300 px-1">🏁 SELESAI:</span>
+        <button type="button" data-fm="first" title="Permainan selesai begitu juara 1 tiba di Petak 100" class="fm-btn px-2 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer">Juara 1</button>
+        <button type="button" data-fm="top3" title="Siswa lain tetap bermain sampai juara 1, 2 dan 3 tiba" class="fm-btn px-2 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer">Juara 1-3</button>
+      </div>
+      <button type="button" class="endNowBtn hidden px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-rose-600/80 hover:bg-rose-500 text-white cursor-pointer shrink-0" title="Akhiri permainan sekarang dan tampilkan podium">🏁 Akhiri Sekarang</button>
+
+      <!-- Tombol Aksi Guru -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btnOpenCharModal" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 shadow transition cursor-pointer flex items-center gap-1">
+          <span>🎨 Karakter 3D</span>
+        </button>
+
+        <button id="btnOpenLinkModal" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cyan-500/25 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/40 transition cursor-pointer">
+          🔗 Link Siswa
+        </button>
+
+        <button id="btnAdd5Bots" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 transition cursor-pointer" title="Simulasi puluhan siswa dalam 1 kotak">
+          +5 Bot (<b id="botCountLabel">4</b>)
+        </button>
+
+        <button id="btnOpenQuizModal" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-pink-500/25 hover:bg-pink-500/35 text-pink-200 border border-pink-400/40 transition cursor-pointer">
+          📝 Bank Soal
+        </button>
+        <button id="btnOpenReportModal" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-sky-500/25 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 transition cursor-pointer" title="Unduh laporan nilai siswa (Word)">
+          📄 Laporan Nilai
+        </button>
+
+        <button id="btnCloseDrawer" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-500/30 text-slate-400 hover:text-rose-300 flex items-center justify-center transition cursor-pointer" title="Tutup Menu">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =========================================================================
+       3. GIANT FLOATING CENTER DICE BANNER & EVENT TOAST
+       ========================================================================= -->
+  <!-- =========================================================================
+       RUANG TUNGGU GURU (daftar siswa yang sudah masuk + tombol MULAI)
+       ========================================================================= -->
+  <div id="lobbyPanel" class="hidden fixed top-3 right-3 z-40 w-80 sm:w-[22rem] max-w-[96vw] glass-panel rounded-2xl p-3 space-y-2 pointer-events-auto">
+    <div class="flex items-center justify-between gap-2">
+      <h4 id="lobbyTitle" class="font-game text-sm font-black text-amber-300">👥 Ruang Tunggu</h4>
+      <button id="btnLobbyToggle" class="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 text-xs font-black" title="Ciutkan / buka">–</button>
+    </div>
+    <div id="lobbyBody" class="space-y-2">
+      <div class="flex items-center justify-between text-[11px]">
+        <span class="text-slate-400 font-semibold">Kode:</span>
+        <b id="lobbyCode" class="font-mono text-amber-300 text-sm tracking-wider">-----</b>
+      </div>
+      <p id="lobbyNetStatus" class="text-[10px] font-bold text-slate-300 leading-snug"></p>
+      <div class="text-[11px] font-extrabold text-white">Siswa masuk: <span id="lobbyCount" class="text-emerald-300">0</span></div>
+      <div id="lobbyList" class="max-h-[46vh] overflow-y-auto flex flex-col gap-1"></div>
+      <div id="finishModeBox" class="rounded-xl bg-slate-900/70 border border-slate-700 p-2 space-y-1.5">
+        <div class="text-[10px] font-extrabold text-slate-300">🏁 Kapan permainan selesai?</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="btnFinishFirst" data-fm="first" class="fm-btn py-1.5 rounded-lg text-[11px] font-extrabold border">🥇 Juara 1 saja</button>
+          <button type="button" id="btnFinishTop3" data-fm="top3" class="fm-btn py-1.5 rounded-lg text-[11px] font-extrabold border">🥇🥈🥉 Tunggu juara 1-3</button>
+        </div>
+        <p id="finishModeHint" class="finishModeHint text-[10px] text-slate-400 leading-snug"></p>
+        <button type="button" id="btnEndNow" class="endNowBtn hidden w-full bg-rose-600/80 hover:bg-rose-500 text-white font-extrabold py-1.5 rounded-lg text-[11px]">🏁 Akhiri Sekarang &amp; Tampilkan Podium</button>
+      </div>
+      <button id="btnLobbyAction" class="w-full bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold py-2 rounded-xl text-xs shadow-lg">▶ MULAI PERMAINAN</button>
+      <button id="btnLobbyReport" class="w-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 font-extrabold py-1.5 rounded-xl text-[11px]">📄 Laporan Nilai (Word)</button>
+    </div>
+  </div>
+
+  <!-- Banner tunggu untuk siswa -->
+  <div id="waitBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-[92vw] max-w-md">
+    <div class="glass-modal px-5 py-2.5 rounded-3xl border-2 border-amber-400 text-center animate-pop shadow-2xl">
+      <div id="waitTitle" class="font-game text-base font-black text-amber-300">⏳ Menunggu guru memulai...</div>
+      <div id="waitSub" class="text-[11px] font-bold text-slate-200 mt-0.5"></div>
+    </div>
+  </div>
+
+  <div id="diceRollBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+    <div class="glass-modal px-5 py-2 rounded-3xl border-2 border-amber-400 flex items-center gap-3 animate-pop shadow-2xl">
+      <div id="bannerDiceEmoji" class="text-3xl">🎲</div>
+      <div>
+        <div id="bannerRollNumber" class="font-game text-lg sm:text-xl font-black text-amber-300 tracking-wide leading-none">
+          ANGKA 6!
+        </div>
+        <div id="bannerRollSub" class="text-[11px] font-bold text-slate-200 mt-0.5">
+          Uzumaki Budi melompat maju!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       4. BOTTOM DOCK: 4 PLAYER BOXES STRICTLY SIDE-BY-SIDE LEFT TO RIGHT
+          (NEVER COVERS THE 3D ARENA ABOVE!)
+       ========================================================================= -->
+  <section id="bottomDock" class="fixed bottom-0 left-0 right-0 h-[168px] z-30 px-2.5 pb-2 pt-1 bg-gradient-to-t from-slate-950/90 via-slate-900/65 to-transparent flex items-stretch justify-center">
+    <div id="battleHudContainer" class="w-full max-w-[1600px] h-full grid grid-cols-4 gap-2.5 items-stretch">
+      <!-- Populated dynamically by JS strictly side-by-side left-to-right -->
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       5. MODAL: KUSTOMISASI KARAKTER 3D THREE.JS (DENGAN LIVE 3D PREVIEW)
+       ========================================================================= -->
+  <div id="charCustomModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-modal rounded-3xl max-w-5xl w-full p-5 sm:p-6 my-auto max-h-[92vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-400 via-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-lg">
+            🎨
+          </div>
+          <div>
+            <h2 class="font-game text-lg sm:text-xl font-bold text-white">Studio Karakter 3D Three.js Chibi (Naruto & Luffy)</h2>
+            <p class="text-xs text-slate-300">Karakter 100% 3D Three.js dengan animasi tangan, kaki, mata anime, dan aksesoris khas</p>
+          </div>
+        </div>
+        <button onclick="document.getElementById('charCustomModal').classList.add('hidden')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-center pr-1">
+        <!-- Left: Interactive Live 3D Three.js Character Turntable Preview -->
+        <div class="lg:col-span-4 bg-gradient-to-b from-sky-300/20 via-indigo-500/20 to-pink-400/20 border-2 border-amber-400/50 rounded-3xl p-3 flex flex-col items-center">
+          <div class="flex items-center justify-between w-full px-1 mb-1">
+            <span class="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">✨ Pratinjau 3D Live</span>
+            <span id="previewSlotBadge" class="text-[10px] font-bold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">Siswa #1</span>
+          </div>
+          <div id="charPreview3DContainer" class="w-full h-56 rounded-2xl overflow-hidden relative bg-gradient-to-b from-sky-200/25 to-pink-200/25 border border-white/15"></div>
+          <p class="text-[10px] text-slate-300 mt-2 text-center">Klik kartu siswa di sebelah kanan untuk melihat model 3D berputar!</p>
+        </div>
+
+        <!-- Right: 4 Student Customizer Cards -->
+        <div id="charModalGrid" class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="pt-4 mt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="btnResetPositionsModal" class="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Semua ke Petak 1
+          </button>
+          <button id="btnClearBotsModal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+            <i class="fa-solid fa-broom mr-1"></i> Hapus Bot Simulasi
+          </button>
+        </div>
+        <button id="btnSaveCharModal" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-pink-500 hover:from-amber-300 hover:to-pink-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-xl transition">
+          ✨ Terapkan Karakter 3D ke Arena
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       6. MODAL: LINK AKSES SISWA & PORTAL JOIN SISWA MANDIRI
+       ========================================================================= -->
+  <div id="studentLinkModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-modal rounded-3xl max-w-lg w-full p-5 sm:p-6 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 text-lg">
+            🔗
+          </div>
+          <div>
+            <h3 id="linkModalTitle" class="font-game text-base sm:text-lg font-bold text-white">Link Siswa & Portal Karakter</h3>
+            <p id="linkModalSub" class="text-[11px] text-slate-400">Siswa dapat bergabung dari perangkat masing-masing</p>
+          </div>
+        </div>
+        <button id="linkModalClose" onclick="document.getElementById('studentLinkModal').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Kotak Link Guru: Panjang, Pendek, Barcode -->
+      <div id="shareBox" class="bg-slate-950/90 p-3.5 rounded-2xl border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between text-xs gap-2">
+          <span class="text-slate-400 font-semibold">Kode Ruangan Kelas: <span id="shareRoomCode" class="font-mono font-black text-amber-400 text-sm">BaIqNa100</span></span>
+          <button id="btnResetLink" class="bg-rose-500 hover:bg-rose-400 text-white font-extrabold px-3 py-1.5 rounded-xl text-[11px] shrink-0 transition" title="Buat kode ruang & link baru">🔄 Reset Link</button>
+        </div>
+
+        <p id="shareHostWarn" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 leading-snug">
+          ⚠️ File ini sedang dibuka dari komputer/HP (bukan dari internet), jadi link &amp; barcode belum bisa dibuka siswa. Upload dulu ke hosting (mis. GitHub Pages), buka lewat alamat webnya, lalu buat link dari sana.
+        </p>
+
+        <!-- 1. Link Panjang -->
+        <div class="space-y-1">
+          <label class="block text-[11px] font-bold text-slate-300">1. Link Panjang (lengkap: berisi soal &amp; data kelas)</label>
+          <div class="flex items-center gap-2">
+            <input id="shareUrlInput" type="text" readonly class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-cyan-300 font-mono focus:outline-none">
+            <button id="btnCopyShareUrl" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shrink-0 transition">Salin</button>
+          </div>
+          <p id="longUrlInfo" class="text-[10px] text-slate-400 leading-snug"></p>
+        </div>
+
+        <!-- 2. Link Pendek -->
+        <div class="space-y-1">
+          <label class="block text-[11px] font-bold text-slate-300">2. Link Pendek</label>
+          <div class="flex items-center gap-2">
+            <input id="shortUrlInput" type="text" placeholder="Klik 'Buat Pendek' (atau tempel link pendek buatanmu)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-emerald-300 font-mono focus:border-emerald-400 focus:outline-none">
+            <button id="btnMakeShort" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-3 py-2 rounded-xl text-xs shrink-0 transition" title="Pendekkan link lengkap lewat layanan online">Pendekkan Online</button>
+            <button id="btnCopyShortUrl" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shrink-0 transition">Salin</button>
+          </div>
+          <p id="shortStatus" class="text-[10px] text-slate-400 hidden"></p>
+        </div>
+
+        <!-- 3. Barcode (QR) -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[11px] font-bold text-slate-300">3. Barcode (QR Code)</label>
+            <select id="qrSourceSel" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[10px] text-slate-200 focus:outline-none">
+              <option value="short">Isi: link pendek</option>
+              <option value="long">Isi: link panjang</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="bg-white rounded-xl p-2 shrink-0"><canvas id="shareQrCanvas" width="160" height="160" style="width:160px;height:160px;image-rendering:pixelated"></canvas></div>
+            <div class="space-y-2 text-[11px] text-slate-400 leading-snug">
+              <p id="qrSourceInfo">Siswa cukup scan barcode ini pakai kamera HP.</p>
+              <button id="btnDownloadQr" class="bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-extrabold px-3 py-2 rounded-xl text-xs transition">⬇ Unduh Barcode (PNG)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Link Guru (remote dari HP) -->
+        <div id="ctrlLinkBox" class="space-y-1 border-t border-slate-800 pt-3">
+          <label class="block text-[11px] font-bold text-amber-300">4. Link Guru (kendali dari HP) 🔒 RAHASIA</label>
+          <div class="flex items-center gap-2">
+            <input id="ctrlUrlInput" type="password" readonly class="w-full bg-slate-900 border border-amber-500/40 rounded-xl px-3 py-2 text-xs text-amber-300 font-mono focus:outline-none">
+            <button id="btnCopyCtrlUrl" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shrink-0 transition">Salin</button>
+            <button id="btnToggleCtrlQr" class="bg-slate-700 hover:bg-slate-600 text-white font-extrabold px-3 py-2 rounded-xl text-xs shrink-0 transition" title="Tampilkan barcode link guru">Barcode</button>
+          </div>
+          <div id="ctrlQrWrap" class="hidden flex items-center gap-3 pt-1">
+            <div class="bg-white rounded-xl p-2 shrink-0"><canvas id="ctrlQrCanvas" width="160" height="160" style="width:160px;height:160px;image-rendering:pixelated"></canvas></div>
+            <p class="text-[11px] text-rose-300 leading-snug font-semibold">Scan pakai HP GURU saja. Barcode ini hilang otomatis dalam 30 detik, jangan sampai terlihat siswa.</p>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-snug">Kirim link ini ke HP sendiri (mis. lewat WhatsApp ke diri sendiri). Dari HP guru bisa MULAI / ULANG, lihat peringkat, dan hapus siswa. Komputer ini tetap harus menyala dan terbuka di layar kelas.</p>
+        </div>
+
+        <p id="copyFeedbackText" class="text-[11px] text-emerald-400 font-bold hidden">✓ Berhasil disalin! Bagikan ke grup kelas.</p>
+      </div>
+
+      <!-- Direct Student Character Creator (Simulasi / Join Siswa Baru) -->
+      <div id="joinFormBox" class="bg-slate-950/80 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">✨ Formulir Join Siswa Baru (Pilih Karakter)</h4>
+          <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">Mode Siswa</span>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">Nama Siswa</label>
+          <input id="joinStuName" type="text" maxlength="15" placeholder="Contoh: Rina Uzumaki" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:border-amber-400 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btnJoinThemeNaruto" class="p-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/15 flex items-center gap-2 transition">
+            <span class="text-2xl">🍥</span>
+            <div class="text-left">
+              <div class="text-xs font-extrabold text-amber-300">Naruto Chibi</div>
+              <div class="text-[9px] text-slate-400">Ninja Konoha</div>
+            </div>
+          </button>
+          <button type="button" id="btnJoinThemeLuffy" class="p-2.5 rounded-xl border-2 border-slate-700 bg-slate-900 flex items-center gap-2 transition">
+            <span class="text-2xl">👒</span>
+            <div class="text-left">
+              <div class="text-xs font-extrabold text-rose-300">Luffy Chibi</div>
+              <div class="text-[9px] text-slate-400">Topi Jerami</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="bg-slate-900 p-2 rounded-xl border border-slate-800 text-center">
+            <span class="text-[10px] text-slate-400 block mb-1">Warna Pakaian</span>
+            <input id="joinStuOutfit" type="color" value="#f97316" class="w-10 h-7 rounded cursor-pointer bg-transparent mx-auto block">
+          </div>
+          <div class="bg-slate-900 p-2 rounded-xl border border-slate-800 text-center">
+            <span class="text-[10px] text-slate-400 block mb-1">Rambut / Topi</span>
+            <input id="joinStuHair" type="color" value="#facc15" class="w-10 h-7 rounded cursor-pointer bg-transparent mx-auto block">
+          </div>
+          <div class="bg-slate-900 p-2 rounded-xl border border-slate-800 text-center">
+            <span class="text-[10px] text-slate-400 block mb-1">Aksesoris</span>
+            <input id="joinStuAcc" type="color" value="#ef4444" class="w-10 h-7 rounded cursor-pointer bg-transparent mx-auto block">
+          </div>
+        </div>
+
+        <button id="btnSubmitStudentJoin" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs shadow-lg transition">
+          🚀 Masuk ke Papan 3D & Mainkan Dadu!
+        </button>
+        <p id="joinStatus" class="hidden text-[11px] font-bold text-center leading-snug"></p>
+        <button id="btnJoinRetry" type="button" class="hidden w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold py-2 rounded-xl text-xs transition">🔄 Coba sambung ulang sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       7. MODAL: BANK SOAL GURU & PAPAN SKOR LIVE
+       ========================================================================= -->
+  <div id="quizAndScoreModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-modal rounded-3xl max-w-4xl w-full p-5 sm:p-6 my-auto max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 text-lg">
+            📝
+          </div>
+          <div>
+            <h3 class="font-game text-lg font-bold text-white">Papan Skor Live Guru & Bank Soal Kuis</h3>
+            <p class="text-xs text-slate-400">Pantau nilai siswa secara langsung dan sesuaikan soal pembelajaran</p>
+          </div>
+        </div>
+        <button onclick="document.getElementById('quizAndScoreModal').classList.add('hidden')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex gap-2 mb-3 shrink-0">
+        <button id="tabBtnLiveScore" class="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950">
+          🏆 Nilai Siswa Live
+        </button>
+        <button id="tabBtnQuestionBank" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
+          📚 Kelola Bank Soal (<span id="totalQuestionsCount">42</span>)
+        </button>
+        <button id="tabBtnAiPrompt" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:text-white">
+          🤖 Prompt AI & Impor Soal
+        </button>
+      </div>
+
+      <!-- Live Scoreboard Table -->
+      <div id="panelLiveScore" class="flex-1 overflow-y-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+              <th class="py-2 px-2">Rank</th>
+              <th class="py-2 px-2">Nama Siswa</th>
+              <th class="py-2 px-2">Karakter</th>
+              <th class="py-2 px-2">Posisi Petak</th>
+              <th class="py-2 px-2">Jawaban Kuis</th>
+              <th class="py-2 px-2 text-right">Skor Akhir</th>
+            </tr>
+          </thead>
+          <tbody id="liveScoreTableBody" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+
+      <!-- Question Bank Editor -->
+      <div id="panelQuestionBank" class="hidden flex-1 overflow-y-auto space-y-4 pr-1">
+        <div class="bg-slate-950/90 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
+          <h4 class="text-xs font-extrabold text-amber-400">💾 Simpan &amp; Muat Soal (File JSON)</h4>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnExportFile" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs transition">📤 Eksport Soal (.json)</button>
+            <button id="btnImportFile" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs transition">📥 Impor Soal (.json)</button>
+            <input id="bankFileInput" type="file" accept=".json,.txt,application/json,text/plain" class="hidden">
+          </div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300">
+            <label class="flex items-center gap-1.5 font-bold"><input type="radio" name="bankImportMode" value="add" checked> Tambahkan ke bank soal</label>
+            <label class="flex items-center gap-1.5 font-bold"><input type="radio" name="bankImportMode" value="replace"> Ganti seluruh bank soal</label>
+          </div>
+          <p id="bankFileStatus" class="hidden text-[11px] font-bold leading-snug"></p>
+        </div>
+        <div class="bg-slate-950/90 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
+          <h4 class="text-xs font-extrabold text-amber-400">+ Tambah Soal Baru untuk Siswa</h4>
+          <input id="inputNewQuestion" type="text" placeholder="Tulis soal pertanyaan..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <input id="inputOpt0" type="text" placeholder="Opsi A" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+            <input id="inputOpt1" type="text" placeholder="Opsi B" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+            <input id="inputOpt2" type="text" placeholder="Opsi C" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+            <input id="inputOpt3" type="text" placeholder="Opsi D" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-400">Jawaban Benar:</span>
+              <select id="inputCorrectAns" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-amber-400">
+                <option value="0">Opsi A</option>
+                <option value="1">Opsi B</option>
+                <option value="2">Opsi C</option>
+                <option value="3">Opsi D</option>
+              </select>
+            </div>
+            <button id="btnSaveNewQuestion" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-4 py-1.5 rounded-xl text-xs transition">
+              Simpan Soal
+            </button>
+          </div>
+        </div>
+        <div id="questionBankListContainer" class="space-y-2"></div>
+      </div>
+
+      <!-- Prompt AI & Impor JSON -->
+      <div id="panelAiPrompt" class="hidden flex-1 overflow-y-auto space-y-4 pr-1">
+        <div class="bg-slate-950/90 p-3.5 rounded-2xl border border-slate-800 space-y-3">
+          <h4 class="text-xs font-extrabold text-amber-400">① Atur Soal yang Diinginkan</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="text-[11px] text-slate-400 font-bold">Mata Pelajaran
+              <select id="aiMapel" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option>Informatika</option><option>Koding dan Kecerdasan Artifisial</option>
+                <option>Matematika</option><option>IPA</option><option>IPAS</option><option>Fisika</option><option>Kimia</option><option>Biologi</option>
+                <option>IPS</option><option>Sejarah</option><option>Geografi</option><option>Ekonomi</option><option>Sosiologi</option>
+                <option>Bahasa Indonesia</option><option>Bahasa Inggris</option><option>Bahasa Arab</option>
+                <option>PPKn / Pendidikan Pancasila</option><option>Pendidikan Agama Islam</option><option>Pendidikan Agama Kristen</option><option>Pendidikan Agama Katolik</option>
+                <option>Seni Budaya</option><option>PJOK</option><option>Prakarya</option><option>Pengetahuan Umum</option>
+                <option value="__custom">Lainnya (ketik sendiri)…</option>
+              </select>
+              <input id="aiMapelCustom" type="text" placeholder="Tulis nama mapel…" class="hidden mt-1.5 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+            </label>
+            <label class="text-[11px] text-slate-400 font-bold">Jenjang / Kelas
+              <select id="aiKelas" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <optgroup label="SD/MI"><option>SD Kelas 1</option><option>SD Kelas 2</option><option>SD Kelas 3</option><option>SD Kelas 4</option><option>SD Kelas 5</option><option>SD Kelas 6</option></optgroup>
+                <optgroup label="SMP/MTs"><option>SMP Kelas 7</option><option>SMP Kelas 8</option><option selected>SMP Kelas 9</option></optgroup>
+                <optgroup label="SMA/SMK/MA"><option>SMA Kelas 10</option><option>SMA Kelas 11</option><option>SMA Kelas 12</option></optgroup>
+              </select>
+            </label>
+            <label class="text-[11px] text-slate-400 font-bold sm:col-span-2">Topik / Bab / Materi
+              <input id="aiTopik" type="text" placeholder="contoh: Perangkat keras komputer, Teorema Pythagoras, Rantai makanan…" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+            </label>
+            <label class="text-[11px] text-slate-400 font-bold">Jumlah Soal
+              <select id="aiJumlah" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>50</option>
+              </select>
+            </label>
+            <label class="text-[11px] text-slate-400 font-bold">Tingkat Kesulitan
+              <select id="aiLevel" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option>Mudah</option><option selected>Sedang</option><option>Sulit</option>
+                <option>Campuran (30% mudah, 50% sedang, 20% sulit)</option><option>HOTS (penalaran tingkat tinggi)</option>
+              </select>
+            </label>
+            <label class="text-[11px] text-slate-400 font-bold">Bahasa Soal
+              <select id="aiBahasa" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option>Bahasa Indonesia</option><option>English</option><option>Bahasa Indonesia dengan istilah Inggris</option>
+              </select>
+            </label>
+            <label class="text-[11px] text-slate-400 font-bold">Gaya Soal
+              <select id="aiGaya" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option>Langsung (pengetahuan &amp; pemahaman)</option><option>Kontekstual (situasi sehari-hari singkat)</option><option>Campuran langsung &amp; kontekstual</option>
+              </select>
+            </label>
+            <label class="text-[11px] text-slate-400 font-bold sm:col-span-2">Catatan Tambahan / Tujuan Pembelajaran (opsional)
+              <textarea id="aiCatatan" rows="2" placeholder="contoh: fokus pada fungsi tiap perangkat, hindari soal hitungan, sesuai TP 9.5.6…" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></textarea>
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-slate-950/90 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
+          <h4 class="text-xs font-extrabold text-amber-400">② Prompt Siap Salin</h4>
+          <textarea id="aiPromptOut" rows="9" readonly class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11px] leading-snug text-slate-200 font-mono"></textarea>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button id="btnCopyPrompt" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-2 rounded-xl text-xs transition">📋 Salin Prompt</button>
+            <button data-ai="gemini" class="btnOpenAi bg-sky-500/25 hover:bg-sky-500/40 text-sky-200 border border-sky-400/40 font-extrabold py-2 rounded-xl text-xs transition">✨ Buka Gemini</button>
+            <button data-ai="chatgpt" class="btnOpenAi bg-teal-500/25 hover:bg-teal-500/40 text-teal-200 border border-teal-400/40 font-extrabold py-2 rounded-xl text-xs transition">💬 Buka ChatGPT</button>
+            <button data-ai="claude" class="btnOpenAi bg-orange-500/25 hover:bg-orange-500/40 text-orange-200 border border-orange-400/40 font-extrabold py-2 rounded-xl text-xs transition">🧡 Buka Claude</button>
+          </div>
+          <p id="aiPromptHint" class="text-[11px] text-slate-400 leading-snug">Tombol “Buka” otomatis menyalin prompt. Jika kotak chat AI masih kosong, cukup tempel (Ctrl+V / tekan lama lalu Tempel), kirim, lalu salin hasil JSON-nya.</p>
+        </div>
+
+        <div class="bg-slate-950/90 p-3.5 rounded-2xl border border-slate-800 space-y-2.5">
+          <h4 class="text-xs font-extrabold text-amber-400">③ Tempel Hasil JSON dari AI lalu Impor</h4>
+          <textarea id="aiImportIn" rows="7" placeholder='Tempel JSON dari AI di sini… (boleh beserta tanda ```json, akan dibersihkan otomatis)' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-[11px] leading-snug text-white font-mono"></textarea>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300">
+            <label class="flex items-center gap-1.5 font-bold"><input type="radio" name="aiImportMode" value="add" checked> Tambahkan ke bank soal</label>
+            <label class="flex items-center gap-1.5 font-bold"><input type="radio" name="aiImportMode" value="replace"> Ganti seluruh bank soal</label>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnImportJson" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs transition">⬇️ Impor Soal</button>
+            <button id="btnPasteClip" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-2 rounded-xl text-xs transition">📥 Tempel dari Clipboard</button>
+            <button id="btnExportJson" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-2 rounded-xl text-xs transition">📤 Salin Bank Soal Saat Ini (JSON)</button>
+            <button id="btnResetBank" class="bg-slate-800 hover:bg-rose-900/60 text-rose-300 font-bold px-3 py-2 rounded-xl text-xs transition">↩️ Kembalikan Soal Bawaan</button>
+          </div>
+          <p id="aiImportStatus" class="hidden text-[11px] font-bold leading-snug"></p>
+          <p class="text-[11px] text-slate-500 leading-snug">Impor soal <b>sebelum</b> menekan tombol Mulai agar terkirim ke HP siswa. Bank soal tersimpan otomatis di peramban guru.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       8. MODAL: VICTORY JUARA PETAK 100
+       ========================================================================= -->
+  <div id="victoryModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-modal rounded-3xl p-6 max-w-md w-full text-center animate-pop border-4 border-amber-400">
+      <div class="text-5xl mb-1">🏆</div>
+      <h2 id="podiumTitle" class="font-game text-2xl sm:text-3xl font-bold text-amber-300">PODIUM JUARA!</h2>
+      <p class="text-xs text-slate-300 mt-1 mb-3">Ada siswa yang sudah sampai Petak 100. Peringkat berdasarkan posisi di papan.</p>
+      <div id="podiumStage" class="flex items-end justify-center gap-2 mb-4 min-h-[170px]"></div>
+      <div class="bg-slate-950/90 border border-slate-800 rounded-2xl px-3 py-2 mb-4 text-left max-h-32 overflow-y-auto">
+        <span class="text-[10px] font-black text-amber-300 uppercase">Posisi Siswa di Papan</span>
+        <div id="victoryRanking" class="mt-1"></div>
+      </div>
+      <button id="btnReportVictory" class="w-full mb-2 bg-gradient-to-r from-sky-500 to-blue-600 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-lg">📄 Unduh Laporan Nilai (Word)</button>
+      <div class="flex gap-2">
+        <button id="btnRestartVictory" class="flex-1 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs shadow-lg">
+          🔄 Main Lagi dari Petak 1
+        </button>
+        <button onclick="document.getElementById('victoryModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       LAPORAN NILAI SISWA (unduh Word .docx)
+       ========================================================================= -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-modal rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-3 my-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="font-game text-lg font-black text-amber-300">📄 Laporan Nilai Siswa</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Diunduh sebagai file Microsoft Word (.docx): mapel, tanggal, materi, dan daftar nilai.</p>
+        </div>
+        <button id="rpClose" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/30 text-slate-300 flex items-center justify-center shrink-0" title="Tutup"><i class="fa-solid fa-xmark text-xs"></i></button>
+      </div>
+      <datalist id="rpMapelList"><option value="Informatika"><option value="Koding dan Kecerdasan Artifisial"><option value="Matematika"><option value="IPA"><option value="IPAS"><option value="Fisika"><option value="Kimia"><option value="Biologi"><option value="IPS"><option value="Sejarah"><option value="Geografi"><option value="Ekonomi"><option value="Sosiologi"><option value="Bahasa Indonesia"><option value="Bahasa Inggris"><option value="Bahasa Arab"><option value="PPKn / Pendidikan Pancasila"><option value="Pendidikan Agama Islam"><option value="Pendidikan Agama Kristen"><option value="Pendidikan Agama Katolik"><option value="Seni Budaya"><option value="PJOK"><option value="Prakarya"><option value="Pengetahuan Umum"></datalist>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <label class="text-[11px] text-slate-400 font-bold">Mata Pelajaran *
+          <input id="rpMapel" list="rpMapelList" type="text" placeholder="contoh: Informatika" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+        </label>
+        <label class="text-[11px] text-slate-400 font-bold">Tanggal
+          <input id="rpTanggal" type="date" style="color-scheme:dark" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+        </label>
+        <label class="text-[11px] text-slate-400 font-bold sm:col-span-2">Materi / Topik *
+          <input id="rpMateri" type="text" placeholder="contoh: Sistem Komputer" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+        </label>
+        <label class="text-[11px] text-slate-400 font-bold">Kelas (opsional)
+          <input id="rpKelas" type="text" placeholder="contoh: IX A" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+        </label>
+        <label class="text-[11px] text-slate-400 font-bold">Nama Sekolah (opsional)
+          <input id="rpSekolah" type="text" placeholder="nama sekolah" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+        </label>
+        <label class="text-[11px] text-slate-400 font-bold">Nama Guru (opsional)
+          <input id="rpGuru" type="text" placeholder="untuk tanda tangan" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+        </label>
+        <label class="text-[11px] text-slate-400 font-bold">Urutan Daftar
+          <select id="rpUrut" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+            <option value="nama">Nama (A–Z)</option>
+            <option value="rank">Peringkat di papan</option>
+            <option value="nilai">Nilai tertinggi</option>
+          </select>
+        </label>
+        <label id="rpSumberWrap" class="hidden text-[11px] text-slate-400 font-bold sm:col-span-2">Sumber Data
+          <select id="rpSumber" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+            <option value="sekarang">Permainan yang sedang berjalan</option>
+            <option value="terakhir">Hasil akhir permainan terakhir</option>
+          </select>
+        </label>
+      </div>
+      <label class="flex items-center gap-2 text-[11px] text-slate-300 font-bold cursor-pointer">
+        <input id="rpSoal" type="checkbox" class="w-4 h-4 accent-amber-400">
+        Sertakan lampiran daftar soal &amp; kunci jawaban
+      </label>
+      <div>
+        <span class="text-[10px] font-black text-amber-300 uppercase">Pratinjau Nilai</span>
+        <div id="rpPreview" class="mt-1 max-h-44 overflow-y-auto bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-1" style="touch-action:pan-y"></div>
+        <p class="text-[10px] text-slate-500 mt-1">Nilai = persentase jawaban benar. Poin = skor permainan. Unduh sebelum menekan &quot;Main Lagi&quot; agar skor belum ter-reset.</p>
+      </div>
+      <p id="rpStatus" class="text-[11px] font-bold min-h-[1rem]"></p>
+      <div class="flex gap-2">
+        <button id="rpDownload" class="flex-1 bg-gradient-to-r from-sky-500 to-blue-600 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-lg">⬇ Unduh Laporan (.docx)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       9. JAVASCRIPT: 3D THREE.JS ENGINE, CUTE PASTEL ARENA, 3D CHIBI & 4-BOX HUD
+       ========================================================================= -->
+  <script src="js/qrcode.js"></script>
+  <script src="js/suara.js"></script>
+  <script src="js/data-soal.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/jaringan.js"></script>
+  <script src="js/jaringan-guru.js"></script>
+  <script src="js/jaringan-siswa.js"></script>
+  <script src="js/aturan-permainan.js"></script>
+  <script src="js/arena-3d.js"></script>
+  <script src="js/karakter-3d.js"></script>
+  <script src="js/gerakan.js"></script>
+  <script src="js/tampilan-pemain.js"></script>
+  <script src="js/menu-dan-kuis.js"></script>
+  <script src="js/impor-soal.js"></script>
+  <script src="js/animasi.js"></script>
+  <script src="js/laporan-nilai.js"></script>
+  <script src="js/remote-guru.js"></script>
+  <script src="js/mulai.js"></script>
+</body>
+</html>
