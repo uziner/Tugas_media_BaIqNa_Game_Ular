@@ -547,24 +547,33 @@
       const qrSel = document.getElementById('qrSourceSel');
       if (qrSel) qrSel.onchange = refreshQr;
 
-      const btnResetLink = document.getElementById('btnResetLink');
-      if (btnResetLink) {
-        btnResetLink.onclick = async () => {
+      const fixedInp = document.getElementById('fixedCodeInput');
+      const btnSaveFixed = document.getElementById('btnSaveFixedCode');
+      if (fixedInp) {
+        fixedInp.value = getFixedRoomCode();
+        fixedInp.oninput = () => { fixedInp.value = normalizeRoomCode(fixedInp.value); };
+      }
+      if (btnSaveFixed) {
+        btnSaveFixed.onclick = async () => {
           if (state.mode !== 'siswa') return;
+          const code = normalizeRoomCode(fixedInp.value);
+          if (code && !isValidRoomCode(code)) { showCopied('⚠️ Kode harus 4-12 karakter, hanya huruf & angka.'); return; }
+          if (code === getFixedRoomCode() && code === state.roomCode) { showCopied('Kode sudah ' + code + '.'); return; }
           const online = Object.values(net.roster || {}).filter(r => r.online).length;
           const stuCount = Object.keys(allPlayers).filter(id => id.startsWith('stu_')).length;
-          const msg = '🔄 RESET LINK\n\nKode ruang, link siswa, barcode, dan link guru akan diganti BARU.\n\n' +
+          const n = Math.max(online, stuCount);
+          const msg = '🔑 GANTI KODE RUANG\n\nKode baru: ' + (code || '(acak)') + '\n\n' +
             '• link & barcode lama tidak berlaku lagi\n' +
-            '• semua siswa terputus' + (Math.max(online, stuCount) ? ' (' + Math.max(online, stuCount) + ' siswa saat ini)' : '') + '\n' +
-            '• posisi & skor siswa dihapus\n' +
-            '• bank soal tetap dipakai\n\nLanjutkan?';
+            '• semua siswa terputus' + (n ? ' (' + n + ' siswa saat ini)' : '') + '\n' +
+            '• posisi & skor siswa dihapus\n\nLanjutkan?';
           if (!confirm(msg)) return;
+          setFixedRoomCode(code);
           if (!hostResetRoom()) return;
           const si = document.getElementById('shortUrlInput');
           si.value = ''; delete si.dataset.kind; delete si.dataset.room; delete si.dataset.long;
           document.getElementById('ctrlQrWrap').classList.add('hidden');
           await refreshShareLinks();
-          showCopied('✓ Link baru sudah dibuat (kode ' + state.roomCode + '). Bagikan lagi ke siswa.');
+          showCopied('✓ Kode ruang sekarang ' + state.roomCode + '.');
         };
       }
 

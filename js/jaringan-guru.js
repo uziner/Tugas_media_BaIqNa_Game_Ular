@@ -1,5 +1,18 @@
     /* ---------- HOST (layar guru) ---------- */
+    /* ---------- KODE RUANG TETAP (dibuat guru sendiri) ---------- */
+    const FIXED_CODE_KEY = 'ut3d_kode_ruang_tetap';
+    function normalizeRoomCode(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+    function isValidRoomCode(c) { return /^[A-Z0-9]{4,12}$/.test(c); }
+    function getFixedRoomCode() {
+      try { const c = normalizeRoomCode(localStorage.getItem(FIXED_CODE_KEY)); return isValidRoomCode(c) ? c : ''; } catch (e) { return ''; }
+    }
+    function setFixedRoomCode(c) {   // c kosong = kembali ke kode acak
+      try { if (c) localStorage.setItem(FIXED_CODE_KEY, c); else localStorage.removeItem(FIXED_CODE_KEY); } catch (e) {}
+    }
+
     function genRoomCode() {
+      const fixed = getFixedRoomCode();
+      if (fixed) return fixed;   // kode buatan guru: tidak pernah berganti
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let c = '';
       for (let i = 0; i < 5; i++) c += chars[Math.floor(Math.random() * chars.length)];
@@ -17,6 +30,7 @@
     }
 
     function hostOpenRoom(attempt = 0, keepCode = null) {
+      if (!keepCode) keepCode = getFixedRoomCode() || null;   // kode tetap: ikut jalur "kode yang sama"
       if (!keepCode || !net.ctrlKey) net.ctrlKey = genCtrlKey();   // kunci link guru ikut kode ruang
       if (typeof Peer === 'undefined') { net.status = 'error'; updateLobbyPanel(); return; }
       const code = keepCode || genRoomCode();

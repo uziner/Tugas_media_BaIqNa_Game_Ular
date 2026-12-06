@@ -88,8 +88,8 @@
           net.roster[pl.id] = { name: pl.name, theme: pl.theme, online: false };   // jadi "online" lagi begitu HP siswa tersambung kembali
         });
         net.ctrlKey = /^[a-z0-9]{8,16}$/.test(String(snap.ctrlKey || '')) ? String(snap.ctrlKey) : '';
-        const code = /^[A-Z0-9]{5}$/.test(String(snap.roomCode || '')) ? String(snap.roomCode) : null;
-        hostOpenRoom(0, code);   // kode ruang yang sama: HP siswa tersambung ulang otomatis
+        const code = /^[A-Z0-9]{4,12}$/.test(String(snap.roomCode || '')) ? String(snap.roomCode) : null;
+        hostOpenRoom(0, getFixedRoomCode() || code);   // kode ruang yang sama: HP siswa tersambung ulang otomatis
         clearInterval(rosterTimer);
         rosterTimer = setInterval(renderTeacherRoster, 800);
         lastPeersJson = '';
