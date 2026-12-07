@@ -5,12 +5,13 @@
       const $ = (id) => document.getElementById(id);
       let mapel = $('aiMapel').value;
       if (mapel === '__custom') mapel = ($('aiMapelCustom').value.trim() || '(isi nama mapel)');
-      const kelas = $('aiKelas').value;
+      if (!mapel) mapel = '(pilih mata pelajaran)';
+      const kelas = $('aiKelas').value || '(pilih jenjang/kelas)';
       const topik = $('aiTopik').value.trim() || '(isi topik/materi)';
-      const n = $('aiJumlah').value;
-      const level = $('aiLevel').value;
-      const bahasa = $('aiBahasa').value;
-      const gaya = $('aiGaya').value;
+      const n = $('aiJumlah').value || '(pilih jumlah soal)';
+      const level = $('aiLevel').value || '(pilih tingkat kesulitan)';
+      const bahasa = $('aiBahasa').value || '(pilih bahasa soal)';
+      const gaya = $('aiGaya').value || '(pilih gaya soal)';
       const catatan = $('aiCatatan').value.trim();
 
       return [

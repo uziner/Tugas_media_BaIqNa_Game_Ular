@@ -264,8 +264,8 @@
       const isDefaultBank = JSON.stringify(QUIZ_QUESTIONS) === JSON.stringify(DEFAULT_QUIZ_QUESTIONS);
       const materiSaved = (saved.sig === rpBankSig()) ? saved.materi : '';
       const set = (id, v) => { document.getElementById(id).value = v || ''; };
-      set('rpMapel', saved.mapel || aiMapel || 'Informatika');
-      set('rpMateri', materiSaved || (aiTop && aiTop.value.trim()) || (isDefaultBank ? 'Sistem Komputer' : ''));
+      set('rpMapel', saved.mapel || aiMapel || '');
+      set('rpMateri', materiSaved || (aiTop && aiTop.value.trim()) || (isDefaultBank ? '' : ''));
       set('rpKelas', saved.kelas); set('rpSekolah', saved.sekolah); set('rpGuru', saved.guru);
       set('rpTanggal', rpIsoHariIni());
       set('rpUrut', saved.urut || 'nama');
