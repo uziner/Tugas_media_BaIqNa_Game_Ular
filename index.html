@@ -540,6 +540,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <label class="text-[11px] text-slate-400 font-bold">Mata Pelajaran
               <select id="aiMapel" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="" disabled selected hidden>Pilih mata pelajaran</option>
                 <option>Informatika</option><option>Koding dan Kecerdasan Artifisial</option>
                 <option>Matematika</option><option>IPA</option><option>IPAS</option><option>Fisika</option><option>Kimia</option><option>Biologi</option>
                 <option>IPS</option><option>Sejarah</option><option>Geografi</option><option>Ekonomi</option><option>Sosiologi</option>
@@ -552,8 +553,9 @@
             </label>
             <label class="text-[11px] text-slate-400 font-bold">Jenjang / Kelas
               <select id="aiKelas" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="" disabled selected hidden>Pilih jenjang / kelas</option>
                 <optgroup label="SD/MI"><option>SD Kelas 1</option><option>SD Kelas 2</option><option>SD Kelas 3</option><option>SD Kelas 4</option><option>SD Kelas 5</option><option>SD Kelas 6</option></optgroup>
-                <optgroup label="SMP/MTs"><option>SMP Kelas 7</option><option>SMP Kelas 8</option><option selected>SMP Kelas 9</option></optgroup>
+                <optgroup label="SMP/MTs"><option>SMP Kelas 7</option><option>SMP Kelas 8</option><option>SMP Kelas 9</option></optgroup>
                 <optgroup label="SMA/SMK/MA"><option>SMA Kelas 10</option><option>SMA Kelas 11</option><option>SMA Kelas 12</option></optgroup>
               </select>
             </label>
@@ -562,22 +564,27 @@
             </label>
             <label class="text-[11px] text-slate-400 font-bold">Jumlah Soal
               <select id="aiJumlah" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                <option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>50</option>
+                <option value="" disabled selected hidden>Pilih jumlah soal</option>
+                <option>5</option>
+                <option>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>50</option>
               </select>
             </label>
             <label class="text-[11px] text-slate-400 font-bold">Tingkat Kesulitan
               <select id="aiLevel" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                <option>Mudah</option><option selected>Sedang</option><option>Sulit</option>
+                <option value="" disabled selected hidden>Pilih tingkat kesulitan</option>
+                <option>Mudah</option><option>Sedang</option><option>Sulit</option>
                 <option>Campuran (30% mudah, 50% sedang, 20% sulit)</option><option>HOTS (penalaran tingkat tinggi)</option>
               </select>
             </label>
             <label class="text-[11px] text-slate-400 font-bold">Bahasa Soal
               <select id="aiBahasa" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="" disabled selected hidden>Pilih bahasa soal</option>
                 <option>Bahasa Indonesia</option><option>English</option><option>Bahasa Indonesia dengan istilah Inggris</option>
               </select>
             </label>
             <label class="text-[11px] text-slate-400 font-bold">Gaya Soal
               <select id="aiGaya" class="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="" disabled selected hidden>Pilih gaya soal</option>
                 <option>Langsung (pengetahuan &amp; pemahaman)</option><option>Kontekstual (situasi sehari-hari singkat)</option><option>Campuran langsung &amp; kontekstual</option>
               </select>
             </label>
